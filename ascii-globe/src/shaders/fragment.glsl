@@ -120,19 +120,29 @@ void main() {
   //    space, so the shadow stays put while the Earth turns underneath it.
   vec3 lightDir = normalize(vec3(-0.8, 0.3, 0.5));
   float diffuse = max(dot(n, lightDir), 0.0);
-  float brightness = clamp(surface * (0.06 + 0.94 * diffuse), 0.0, 1.0);
+  // Ambient light (0.3) keeps the night side from going fully black: land there still
+  // gets dim characters. The 0.08 floor gives even dark ocean at least the faintest
+  // character, so the whole sphere reads as a darker shade instead of empty space.
+  float brightness = clamp(max(surface * (0.3 + 0.7 * diffuse), 0.08), 0.0, 1.0);
 
   // 5b. City lights: only on the night side, fading in across the dusk line.
   float city = 0.0; // how strongly this cell's character glows
   float halo = 0.0; // soft light spilling into the background around cities
   if (u_hasLights && u_cityGlow > 0.0) {
     float night = 1.0 - smoothstep(0.0, 0.3, diffuse);
-    // Sharp sample: the cities themselves. The map's dark-blue base has red ~0.05,
-    // city lights are yellow-white, so the red channel isolates them.
-    float core = smoothstep(0.08, 0.30, textureLod(u_lights, uv, u_earthLod).r);
-    // Blurry sample: 2 mip levels up = each texel averages a 4×4 patch, so the
-    // light spreads a few cells beyond the city. That spread is the "glow".
-    halo = smoothstep(0.06, 0.18, textureLod(u_lights, uv, u_earthLod + 2.0).r);
+    // The map's dark-blue base has red ~0.05 and city lights are yellow-white, so the
+    // red channel isolates the cities.
+    // Sharp sample: one mip level FINER than the cell, so small cities aren't averaged away.
+    float sharp = textureLod(u_lights, uv, max(u_earthLod - 1.0, 0.0)).r;
+    // Blurry sample: the average light of the surrounding area (2 levels coarser = 4×4 patch).
+    float area = textureLod(u_lights, uv, u_earthLod + 2.0).r;
+    // Peak detection: a cell only lights up if it's brighter than its neighbourhood.
+    // Inside a dense region (Europe, US east coast), "sharp" and "area" are both high, so
+    // most cells cancel out and only the true hot spots survive. That leaves gaps
+    // between cities instead of one solid blob.
+    float core = smoothstep(0.05, 0.20, sharp - area * 0.6);
+    // A faint glow behind the brightest spots only (not the whole region).
+    halo = core * smoothstep(0.06, 0.18, area);
     // Each cell twinkles on its own phase (hash gives it a stable random offset).
     float twinkle = 0.85 + 0.15 * sin(u_time * 3.0 + hash(vec3(cell, 0.0)) * 6.2832);
     city = core * twinkle * night * u_cityGlow;
@@ -152,7 +162,7 @@ void main() {
   // 7. Paint: dim glyphs on the dark side, full color on the lit side.
   //    City cells take the city color; the halo tints the background behind them.
   vec3 ink = mix(u_color, u_cityColor, clamp(city * 1.5, 0.0, 1.0));
-  vec3 background = u_bgColor + u_cityColor * halo * 0.18;
+  vec3 background = u_bgColor + u_cityColor * halo * 0.12;
   vec3 color = mix(background, ink, glyph * (0.35 + 0.65 * level));
   fragColor = vec4(min(color, 1.0), 1.0);
 }

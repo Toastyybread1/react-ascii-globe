@@ -35,7 +35,10 @@ export function AsciiGlobe(props: AsciiGlobeProps) {
 
     let res: GlResources
     try {
-      res = createGlResources(gl, `${import.meta.env.BASE_URL}earth.jpg`)
+      res = createGlResources(gl, {
+        earth: `${import.meta.env.BASE_URL}earth.jpg`,
+        lights: `${import.meta.env.BASE_URL}earth-lights.png`,
+      })
     } catch (err) {
       console.error(err)
       return
@@ -51,11 +54,13 @@ export function AsciiGlobe(props: AsciiGlobeProps) {
     let glyphs = 1
     let frame = 0
     let lastTime = 0
+    let elapsed = 0 // seconds of animation (doesn't advance while paused)
 
     const render = (now: number) => {
       frame = requestAnimationFrame(render)
       const dt = Math.min((now - lastTime) / 1000, 0.1) // cap big gaps (e.g. after a hiccup)
       lastTime = now
+      elapsed += dt
       const p = propsRef.current
 
       // Rebuild only the atlas texture when the characters change.
@@ -93,6 +98,10 @@ export function AsciiGlobe(props: AsciiGlobeProps) {
       gl.uniform1f(u.u_tilt, p.tilt * DEG)
       gl.uniform1i(u.u_hasEarth, earthWidth > 0 ? 1 : 0)
       gl.uniform1f(u.u_earthLod, earthLod)
+      gl.uniform1f(u.u_time, elapsed)
+      gl.uniform1i(u.u_hasLights, res.hasLights() ? 1 : 0)
+      gl.uniform1f(u.u_cityGlow, p.cityLights ? 1 : 0)
+      gl.uniform3fv(u.u_cityColor, parseCssColor(p.cityColor, [1, 0.71, 0.28]))
       gl.uniform1f(u.u_glyphCount, glyphs)
       gl.uniform3fv(u.u_color, parseCssColor(p.color, [1, 1, 1]))
       gl.uniform3fv(u.u_bgColor, parseCssColor(p.bgColor, [0, 0, 0]))

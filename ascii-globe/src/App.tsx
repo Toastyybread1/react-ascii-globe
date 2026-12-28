@@ -23,10 +23,11 @@ function App() {
   const [numCols, setNumCols] = useState(120)
   const [speed, setSpeed] = useState(0.2)
   const [chars, setChars] = useState(' .:-=+*#%@')
+  const [cityLights, setCityLights] = useState(true)
 
   return (
     <main style={{ position: 'fixed', inset: 0, background: '#000' }}>
-      <AsciiGlobe numCols={numCols} speed={speed} chars={chars} />
+      <AsciiGlobe numCols={numCols} speed={speed} chars={chars} cityLights={cityLights} />
 
       <div style={panel}>
         <label style={row}>
@@ -52,6 +53,10 @@ function App() {
             onChange={(e) => setChars(e.target.value)}
             style={{ font: 'inherit', background: '#000', color: '#fff', border: '1px solid #444', padding: 4 }}
           />
+        </label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={cityLights} onChange={(e) => setCityLights(e.target.checked)} />
+          city lights
         </label>
       </div>
     </main>

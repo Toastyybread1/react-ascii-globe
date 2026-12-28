@@ -13,6 +13,10 @@ export type AsciiGlobeProps = {
   tilt?: number
   /** Drag to spin the globe; it eases back to auto-rotation on release. Default true. */
   draggable?: boolean
+  /** Show glowing city lights on the night side. Default true. */
+  cityLights?: boolean
+  /** Color of the city glow (any CSS color). Default warm amber. */
+  cityColor?: string
   className?: string
 }
 
@@ -26,6 +30,8 @@ export const DEFAULT_PROPS: ResolvedGlobeProps = {
   bgColor: '#000000',
   tilt: 23.5,
   draggable: true,
+  cityLights: true,
+  cityColor: '#ffb547',
 }
 
 export const LIMITS = {
@@ -52,6 +58,8 @@ export function resolveProps(p: AsciiGlobeProps): ResolvedGlobeProps {
     bgColor: p.bgColor || DEFAULT_PROPS.bgColor,
     tilt: clamp(finiteOr(p.tilt, DEFAULT_PROPS.tilt), LIMITS.tilt),
     draggable: p.draggable ?? DEFAULT_PROPS.draggable,
+    cityLights: p.cityLights ?? DEFAULT_PROPS.cityLights,
+    cityColor: p.cityColor || DEFAULT_PROPS.cityColor,
   }
 }
 

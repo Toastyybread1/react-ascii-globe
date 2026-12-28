@@ -9,10 +9,16 @@ uniform float u_globeRadius;  // globe radius as a fraction of half the shorter 
 uniform float u_yaw;          // spin around the Earth's axis (radians)
 uniform float u_pitch;        // extra up/down tilt from dragging (radians)
 uniform float u_tilt;         // axial tilt (radians)
+uniform float u_time;         // seconds since start (for the city twinkle)
 
 uniform sampler2D u_earth;    // equirectangular Earth map
 uniform bool u_hasEarth;      // false until the image has loaded
 uniform float u_earthLod;     // which mipmap level of the Earth map to read
+
+uniform sampler2D u_lights;   // equirectangular night-lights map (same layout as u_earth)
+uniform bool u_hasLights;
+uniform float u_cityGlow;     // 0 = city lights off, 1 = on
+uniform vec3 u_cityColor;     // color of glowing cities
 
 uniform sampler2D u_atlas;    // all glyphs side by side, white on transparent
 uniform float u_glyphCount;
@@ -59,13 +65,16 @@ float fbm(vec3 p) {
   return v;
 }
 
-// How bright the Earth's surface is at point p (a unit vector in Earth's own frame).
-float surfaceBrightness(vec3 p) {
+// Point on the sphere (Earth's own frame) -> latitude/longitude -> map texture coordinate.
+vec2 sphereToUV(vec3 p) {
+  float lon = atan(p.x, p.z);              // -PI..PI, east positive
+  float lat = asin(clamp(p.y, -1.0, 1.0)); // -PI/2..PI/2, north positive
+  return vec2(0.5 + lon / (2.0 * PI), 0.5 - lat / PI);
+}
+
+// How bright the Earth's surface is at point p, with map coordinate uv.
+float surfaceBrightness(vec3 p, vec2 uv) {
   if (u_hasEarth) {
-    // Point on sphere -> latitude/longitude -> texture coordinate.
-    float lon = atan(p.x, p.z);              // -PI..PI, east positive
-    float lat = asin(clamp(p.y, -1.0, 1.0)); // -PI/2..PI/2, north positive
-    vec2 uv = vec2(0.5 + lon / (2.0 * PI), 0.5 - lat / PI);
     vec3 c = textureLod(u_earth, uv, u_earthLod).rgb;
 
     // Oceans are blue-dominant; land (even dark forest) and ice are not.
@@ -104,16 +113,35 @@ void main() {
 
   // 4. Rotate from view space into the Earth's own frame (undo pitch, tilt, spin).
   vec3 p = rotY(-u_yaw) * rotZ(u_tilt) * rotX(-u_pitch) * n;
-  float surface = surfaceBrightness(p);
+  vec2 uv = sphereToUV(p);
+  float surface = surfaceBrightness(p, uv);
 
-  // 5. Diffuse (Lambert) lighting from the upper-left front. Light is fixed in view
+  // 5. Diffuse (Lambert) lighting from the upper left. Light is fixed in view
   //    space, so the shadow stays put while the Earth turns underneath it.
-  vec3 lightDir = normalize(vec3(-0.6, 0.35, 0.7));
+  vec3 lightDir = normalize(vec3(-0.8, 0.3, 0.5));
   float diffuse = max(dot(n, lightDir), 0.0);
   float brightness = clamp(surface * (0.06 + 0.94 * diffuse), 0.0, 1.0);
 
+  // 5b. City lights: only on the night side, fading in across the dusk line.
+  float city = 0.0; // how strongly this cell's character glows
+  float halo = 0.0; // soft light spilling into the background around cities
+  if (u_hasLights && u_cityGlow > 0.0) {
+    float night = 1.0 - smoothstep(0.0, 0.3, diffuse);
+    // Sharp sample: the cities themselves. The map's dark-blue base has red ~0.05,
+    // city lights are yellow-white, so the red channel isolates them.
+    float core = smoothstep(0.08, 0.30, textureLod(u_lights, uv, u_earthLod).r);
+    // Blurry sample: 2 mip levels up = each texel averages a 4×4 patch, so the
+    // light spreads a few cells beyond the city. That spread is the "glow".
+    halo = smoothstep(0.06, 0.18, textureLod(u_lights, uv, u_earthLod + 2.0).r);
+    // Each cell twinkles on its own phase (hash gives it a stable random offset).
+    float twinkle = 0.85 + 0.15 * sin(u_time * 3.0 + hash(vec3(cell, 0.0)) * 6.2832);
+    city = core * twinkle * night * u_cityGlow;
+    halo *= night * u_cityGlow;
+  }
+  float level = max(brightness, city); // a city can be brighter than the dark ground under it
+
   // 6. Brightness -> glyph index -> coordinate inside the atlas.
-  float idx = floor(brightness * (u_glyphCount - 1.0) + 0.5);
+  float idx = floor(level * (u_glyphCount - 1.0) + 0.5);
   vec2 atlasUV = vec2((idx + local.x) / u_glyphCount, 1.0 - local.y);
   // Explicit derivatives: how fast atlasUV changes per screen pixel. Without them the GPU
   // sees the jump between neighbouring tiles at cell edges and picks a blurry mip level.
@@ -122,6 +150,9 @@ void main() {
   float glyph = textureGrad(u_atlas, atlasUV, ddx, ddy).a;
 
   // 7. Paint: dim glyphs on the dark side, full color on the lit side.
-  vec3 color = mix(u_bgColor, u_color, glyph * (0.35 + 0.65 * brightness));
-  fragColor = vec4(color, 1.0);
+  //    City cells take the city color; the halo tints the background behind them.
+  vec3 ink = mix(u_color, u_cityColor, clamp(city * 1.5, 0.0, 1.0));
+  vec3 background = u_bgColor + u_cityColor * halo * 0.18;
+  vec3 color = mix(background, ink, glyph * (0.35 + 0.65 * level));
+  fragColor = vec4(min(color, 1.0), 1.0);
 }

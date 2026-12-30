@@ -27,7 +27,14 @@ function App() {
 
   return (
     <main style={{ position: 'fixed', inset: 0, background: '#000' }}>
-      <AsciiGlobe numCols={numCols} speed={speed} chars={chars} cityLights={cityLights} />
+      <AsciiGlobe
+        numCols={numCols}
+        speed={speed}
+        chars={chars}
+        cityLights={cityLights}
+        earthUrl={`${import.meta.env.BASE_URL}earth.jpg`}
+        lightsUrl={`${import.meta.env.BASE_URL}earth-lights.png`}
+      />
 
       <div style={panel}>
         <label style={row}>

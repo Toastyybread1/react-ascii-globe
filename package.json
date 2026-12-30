@@ -1,17 +1,50 @@
 {
-  "name": "ascii-globe",
-  "private": true,
-  "version": "0.0.0",
+  "name": "react-ascii-globe",
+  "version": "0.1.0",
   "type": "module",
+  "description": "React component that renders a spinning ASCII globe using WebGL2.",
+  "keywords": [
+    "react",
+    "ascii",
+    "globe",
+    "earth",
+    "webgl",
+    "webgl2"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Toastyybread1/react-ascii-globe.git"
+  },
+  "homepage": "https://github.com/Toastyybread1/react-ascii-globe",
+  "files": [
+    "dist",
+    "public/earth.jpg",
+    "public/earth-lights.png"
+  ],
+  "sideEffects": false,
+  "main": "./dist/react-ascii-globe.umd.cjs",
+  "module": "./dist/react-ascii-globe.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/react-ascii-globe.js",
+      "require": "./dist/react-ascii-globe.umd.cjs"
+    },
+    "./earth.jpg": "./public/earth.jpg",
+    "./earth-lights.png": "./public/earth-lights.png"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:demo": "tsc -b && vite build --mode demo",
+    "preview": "vite preview --outDir dist-demo",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "prepublishOnly": "npm run build"
   },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -23,9 +56,13 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.6",
+    "vite-plugin-dts": "^5.1.2",
     "vite-plugin-glsl": "^1.6.4"
-  }
+  },
+  "license": "MIT"
 }

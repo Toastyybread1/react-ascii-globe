@@ -79,6 +79,8 @@ function createMapTexture(
   image.onerror = () => {
     if (!isDisposed()) console.warn(`AsciiGlobe: could not load ${url}`)
   }
+  // WebGL refuses images from other domains unless they are requested with CORS.
+  image.crossOrigin = 'anonymous'
   image.src = url
 
   return {

@@ -17,10 +17,22 @@ export type AsciiGlobeProps = {
   cityLights?: boolean
   /** Color of the city glow (any CSS color). Default warm amber. */
   cityColor?: string
+  /** Equirectangular (2:1) map image to wrap around the globe. Default: Earth, loaded from a CDN. */
+  earthUrl?: string
+  /** Matching map of city lights for the night side. Default: Earth's, loaded from a CDN. */
+  lightsUrl?: string
   className?: string
 }
 
-export type ResolvedGlobeProps = Required<Omit<AsciiGlobeProps, 'className'>>
+export type ResolvedGlobeProps = Required<Omit<AsciiGlobeProps, 'className' | 'earthUrl' | 'lightsUrl'>>
+
+// Filled in by `define` in vite.config.ts.
+declare const __PKG_VERSION__: string
+
+// jsDelivr serves the files of every public npm package, so the globe works with no setup.
+const CDN = `https://cdn.jsdelivr.net/npm/react-ascii-globe@${__PKG_VERSION__}/public`
+export const DEFAULT_EARTH_URL = `${CDN}/earth.jpg`
+export const DEFAULT_LIGHTS_URL = `${CDN}/earth-lights.png`
 
 export const DEFAULT_PROPS: ResolvedGlobeProps = {
   numCols: 120,

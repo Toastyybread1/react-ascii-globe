@@ -4,6 +4,8 @@ import { observeDevicePixelSize } from '../lib/device-pixel-size'
 import { createDragRotate } from '../lib/drag-rotate'
 import { CHAR_ASPECT, drawGlyphAtlas, glyphCount } from '../lib/glyph-atlas'
 import {
+  DEFAULT_EARTH_URL,
+  DEFAULT_LIGHTS_URL,
   DEFAULT_PROPS,
   parseCssColor,
   resolveProps,
@@ -16,8 +18,11 @@ const DEG = Math.PI / 180
 
 export function AsciiGlobe(props: AsciiGlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // The render loop reads props from here every frame, so prop changes never rebuild WebGL.
+  // The render loop reads props from here every frame, so changing them never rebuilds WebGL.
+  // The image URLs are the exception: a new one re-runs the setup effect below.
   const propsRef = useRef<ResolvedGlobeProps>(resolveProps(props))
+  const earthUrl = props.earthUrl || DEFAULT_EARTH_URL
+  const lightsUrl = props.lightsUrl || DEFAULT_LIGHTS_URL
 
   useEffect(() => {
     propsRef.current = resolveProps(props)
@@ -35,10 +40,7 @@ export function AsciiGlobe(props: AsciiGlobeProps) {
 
     let res: GlResources
     try {
-      res = createGlResources(gl, {
-        earth: `${import.meta.env.BASE_URL}earth.jpg`,
-        lights: `${import.meta.env.BASE_URL}earth-lights.png`,
-      })
+      res = createGlResources(gl, { earth: earthUrl, lights: lightsUrl })
     } catch (err) {
       console.error(err)
       return
@@ -129,7 +131,7 @@ export function AsciiGlobe(props: AsciiGlobeProps) {
       drag.dispose()
       res.dispose()
     }
-  }, [])
+  }, [earthUrl, lightsUrl])
 
   const draggable = props.draggable ?? DEFAULT_PROPS.draggable
   return (

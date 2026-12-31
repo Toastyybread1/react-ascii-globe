@@ -110,6 +110,7 @@ void main() {
   }
   float t = -b - sqrt(h);   // nearest of the two hits
   vec3 n = ro + t * rd;     // on a unit sphere, the hit point IS the surface normal
+  
 
   // 4. Rotate from view space into the Earth's own frame (undo pitch, tilt, spin).
   vec3 p = rotY(-u_yaw) * rotZ(u_tilt) * rotX(-u_pitch) * n;
